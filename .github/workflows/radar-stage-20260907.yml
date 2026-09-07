@@ -1,0 +1,474 @@
+name: Radar stage 2026-09-07
+on:
+  push:
+    branches: [radar-stage-20260907]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build, validate, and publish one atomic main update
+        env:
+          FROZEN_HEAD: 654866513ecb9b201a0c3f5d6403b04735c4d2b7
+          FIRST_SEEN_AT: 2026-09-07T01:22:51Z
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$FROZEN_HEAD"
+          git checkout --detach "$FROZEN_HEAD"
+          RADAR_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export RADAR_TS
+          python - <<'PY'
+          from __future__ import annotations
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          import json, os, re
+
+          ROOT = Path('.')
+          TS = os.environ['RADAR_TS']
+          FIRST = os.environ['FIRST_SEEN_AT']
+          DAY = '2026-09-07'
+          OLD_TS = '2026-09-03T01:27:38Z'
+          next_ts = (datetime.fromisoformat(TS.replace('Z','+00:00')) + timedelta(seconds=1)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+          records = {
+            '2609.03338': {
+              'id':'arxiv:2609.03338','arxiv_id':'2609.03338','title':'SciLENS: RL-Driven Autonomous Agents for Scientific Localized Evidence Navigation and Synthesis',
+              'authors':['Leqi Zheng','Jinbo Su','Yuying Li','Chaokun Wang','Weiping Wang','Haitao Li','Jiajun Zhang','Shannan Yan','Zhaolu Kang','Rong Fu','Jie Wu','Fang Niu','Hang Zhang'],
+              'first_seen':DAY,'published':'2026-09-03','published_at':'2026-09-03T03:54:43Z','first_seen_at':FIRST,'radar_published_at':TS,'time_provenance':'native_v2','map_delta':'early_signal','direction_keys':['localized-evidence-navigation-training'],'updated':DAY,'venue':None,
+              'urls':{'paper':'https://arxiv.org/abs/2609.03338','pdf':'https://arxiv.org/pdf/2609.03338','code':'https://github.com/LQgdwind/SciLENS','project':None},
+              'primary_category':'learning_optimization','tags':['deep_research','scientific_search','reinforcement_learning','evidence_grounding','local_retrieval','citation_graph'],
+              'benchmarks':['QASA','SciFact','PubMedQA','ScholarQA-CS','SciFR','SSB'],'relevance':0.99,'importance':4,
+              'visual_explainer':{'type':'trajectory_learning','question':'What changes when the scholarly corpus and research-tool interface are held fixed while process supervision changes?','takeaway':'SciLENS fixes a local 12M-paper substrate and one research toolbox, then trains planning and evidence-grounding behavior with SFT and rubric RL.','compared_with':'the same Qwen3-30B-A3B family with the identical local ResearchToolbox, plus matched reward-component ablations','full_text_grounded':True,'renderer':'gpt-image-gen','status':'pending','master_image_path':None,'image_path':'assets/visuals/2609.03338.webp','prompt_path':'assets/visuals/prompts/2609.03338.md','artifact_path':'papers/2609.03338.md'},
+              'analysis':{'tldr':'SciLENS fixes the retrieval substrate—a roughly 12M-paper local database and one research toolbox—before training the agent’s evidence-navigation policy with SFT and rubric RL.','problem':'Deep-research training claims are difficult to attribute when compared systems use different online search backends, surfaced evidence, and tool harnesses.','core_idea':'Use a fully local scholarly substrate with retrieval, citation traversal, visualization, and summarization tools; synthesize trajectories from citation subgraphs; then apply SFT and reverse-decomposition process rewards for planning and grounding.','agent_loop':'plan → local retrieval → inspect paper/citation state → traverse or visualize → materialize evidence → continue or synthesize','retrieval_design':'All evaluated models receive the same offline ResearchToolbox and approximately 12M-paper database with no web search; the tool surface spans retrieval, graph traversal, visualization, and summarization.','compared_to':['Qwen3-30B-A3B Base + Tools with the same local toolbox','SFT with the same toolbox','matched RL ablations removing planning or grounding rubrics'],'evidence':'With the toolbox and SFT initialization held fixed, full RL scores 0.7607 on SSB; removing the planning rubric gives 0.6855 and removing grounding rubrics gives 0.7020.','why_it_matters':'It gives policy-learning claims a cleaner substrate than cross-provider deep-research comparisons because corpus and tool surface are held fixed before training changes.','limitations':['The local 12M-paper substrate requires substantial ingestion and embedding/index construction that is not folded into end-to-end lifecycle accounting.','SFT data synthesis and RL remain a package; reward ablations isolate rubric components, not the entire learned policy.','Complete per-query tokens, tool calls, latency, training compute, and dollar cost are not reported across the full lifecycle.'],'confidence':'medium'},
+              'provenance':{'discovered_via':['arXiv cs.IR/cs.CL/cs.AI primary-source sweep','official SciLENS repository'],'full_text_checked':True,'code_link_verified':True,'last_reviewed':DAY}
+            },
+            '2609.02188': {
+              'id':'arxiv:2609.02188','arxiv_id':'2609.02188','title':'Group-Aware Adaptive Retrieval for Evidence Navigation','authors':['June Park','Jun Kwon','Jonghyo Kim','Jongwuk Lee'],
+              'first_seen':DAY,'published':'2026-09-02','published_at':'2026-09-02T06:51:06Z','first_seen_at':FIRST,'radar_published_at':TS,'time_provenance':'native_v2','map_delta':'early_signal','direction_keys':['group-level-expansion-routing'],'updated':DAY,'venue':'EMNLP 2026',
+              'urls':{'paper':'https://arxiv.org/abs/2609.02188','pdf':'https://arxiv.org/pdf/2609.02188','code':'https://github.com/KJ12124/GAREN','project':None},
+              'primary_category':'retrieval_tool_use','tags':['adaptive_retrieval','graph_retrieval','evidence_navigation','coarse_to_fine','reasoning_intensive_retrieval'],
+              'benchmarks':['BRIGHT','R2MED','BEIR'],'relevance':0.99,'importance':4,
+              'visual_explainer':{'type':'state_progression','question':'Can adaptive retrieval choose a coarse semantic expansion direction before paying for fine document reranking?','takeaway':'GAREN summarizes graph communities as reachable semantic regions, uses a navigator to select groups, and reranks documents only after entering those regions.','compared_with':'document-level adaptive graph expansion under the same first-stage retrieval, corpus graph, reranker family, and bounded document window','full_text_grounded':True,'renderer':'gpt-image-gen','status':'pending','master_image_path':None,'image_path':'assets/visuals/2609.02188.webp','prompt_path':'assets/visuals/prompts/2609.02188.md','artifact_path':'papers/2609.02188.md'},
+              'analysis':{'tldr':'GAREN makes expansion granularity explicit: a group-level navigator chooses semantic graph regions before the document reranker spends budget inside them.','problem':'Document-level graph expansion can drift when the currently visible documents do not reveal which neighboring direction contains distant relevant evidence.','core_idea':'Partition the corpus graph into semantic groups, summarize each group, score candidate groups with a navigator, explore broadly before exploiting top directions, then rerank documents and propagate evidence within groups.','agent_loop':'BM25 seed → rerank current window → score reachable semantic groups → explore/exploit selected groups → add documents → repeat → group-aware score refinement','retrieval_design':'The reported BRIGHT setup shares BM25 first-stage retrieval, a Qwen3-Embedding-4B corpus graph, and a Qwen3-Next-80B-A3B reranker; GAREN adds offline group construction/summaries and a Qwen3-Reranker-4B navigator.','compared_to':['RGS and SlideGAR document-level adaptive graph traversal','Retrieve-and-Rerank without graph expansion','GAREN ablations that remove or alter group-level navigation'],'evidence':'In the reasoning-and-ranking BRIGHT setting, GAREN reaches 31.2 average nDCG@10 versus 28.9 for the strongest reported RGS baseline; the official release covers 1,333,166 BRIGHT documents and 1,384 queries.','why_it_matters':'It turns expansion granularity into a placement decision: the controller can choose a region before paying for fine-grained document scoring.','limitations':['The matched document-reranking budget does not price offline LLM group summaries and all online navigator work.','Group partitioning, summaries, navigator scoring, and evidence propagation are coupled in the full system, limiting component attribution.','The paper reports weaker adaptive-expansion benefit on algorithmic categories where the embedding/reranker does not represent the relation linking relevant documents.'],'confidence':'medium'},
+              'provenance':{'discovered_via':['arXiv cs.IR primary-source sweep','official GAREN repository'],'full_text_checked':True,'code_link_verified':True,'last_reviewed':DAY}
+            },
+            '2609.01780': {
+              'id':'arxiv:2609.01780','arxiv_id':'2609.01780','title':'KGVoyager: Knowledge Graph Agnostic Question Answering via Agentic Navigation','authors':['Essam Wisam','Chengkai Li'],
+              'first_seen':DAY,'published':'2026-09-01','published_at':'2026-09-01T18:50:20Z','first_seen_at':FIRST,'radar_published_at':TS,'time_provenance':'native_v2','map_delta':'early_signal','direction_keys':['endpoint-only-graph-navigation'],'updated':DAY,'venue':None,
+              'urls':{'paper':'https://arxiv.org/abs/2609.01780','pdf':'https://arxiv.org/pdf/2609.01780','code':None,'project':'https://anonymous.4open.science/r/nl2sparql2-C171'},
+              'primary_category':'retrieval_tool_use','tags':['knowledge_graph','tool_use','schema_discovery','endpoint_only','execution_feedback','hybrid_retrieval'],
+              'benchmarks':['Climate Models KG','SOCKG','DREAM-KG','DBLP-QuAD'],'relevance':0.98,'importance':4,
+              'visual_explainer':{'type':'retrieval_interface','question':'Can an agent discover an unfamiliar knowledge graph through a live endpoint instead of requiring a complete entity index or supplied ontology?','takeaway':'KGVoyager exposes class/property/instance search, local relation inspection, and executable SPARQL feedback as an endpoint-only navigation interface.','compared_with':'GRASP under a deliberately favorable condition where the baseline is granted the complete entity index it normally requires','full_text_grounded':True,'renderer':'gpt-image-gen','status':'pending','master_image_path':None,'image_path':'assets/visuals/2609.01780.webp','prompt_path':'assets/visuals/prompts/2609.01780.md','artifact_path':'papers/2609.01780.md'},
+              'analysis':{'tldr':'KGVoyager moves schema grounding into a think-act-observe interface over the live SPARQL endpoint instead of requiring a complete entity index and formal ontology up front.','problem':'Endpoint-only KGQA must discover graph-specific identifiers and semantics when a downloadable graph, complete entity index, ontology document, and curated text-to-SPARQL examples are unavailable.','core_idea':'Use a lightweight class index plus hybrid lexical/dense search, explicit class/property/instance exploration tools, and executable SPARQL feedback so graph structure is discovered on demand.','agent_loop':'search classes/properties/instances → inspect entity relations and property usage → compose SPARQL → execute → inspect errors/results → refine or answer','retrieval_design':'The interface is endpoint-only and RDFS-oriented. It maintains a lightweight class index; property meaning and local structure are inferred through data exploration rather than a complete entity index.','compared_to':['GRASP, evaluated in its best-case condition with an entity index available','targeted ablations for relation exploration, property-usage exploration, and hybrid retrieval'],'evidence':'Across 29 QLever-served okn.us endpoints, KGVoyager class indexing succeeds for 28/29 while GRASP entity indexing succeeds for 0/29. Even granting GRASP its entity index for QA, KGVoyager averages 63.0 F1 versus 55.2 across four benchmarks, with about 22% lower reported cost and runtime.','why_it_matters':'It makes corpus observability an interface contract: what an agent can discover from the endpoint can dominate planning quality over schema artifacts that cannot be built.','limitations':['The headline comparison bundles index assumptions, tool decomposition, adaptive filtering, hybrid retrieval, and exploration, so the gain is system-level evidence.','DBLP runtime is worse for KGVoyager (63.0s versus 43.8s), showing a task-specific efficiency boundary when an entity index is already available.','Applicability assumes RDFS/RDF typing patterns and does not directly establish robustness on differently modeled KGs.'],'confidence':'medium'},
+              'provenance':{'discovered_via':['arXiv cs.IR primary-source sweep'],'full_text_checked':True,'code_link_verified':False,'last_reviewed':DAY}
+            }
+          }
+
+          for aid, rec in records.items():
+              p = ROOT/'data'/'papers'/f'{aid}.json'
+              if p.exists(): raise SystemExit(f'refusing duplicate canonical record {aid}')
+              p.write_text(json.dumps(rec, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+
+          notes = {
+          '2609.03338.md': '''# SciLENS: RL-Driven Autonomous Agents for Scientific Localized Evidence Navigation and Synthesis
+
+*Published 2026-09-03 · Learning & Optimization · Importance 4/5 · Full text reviewed · Confidence: medium*
+
+[Paper](https://arxiv.org/abs/2609.03338) · [Code](https://github.com/LQgdwind/SciLENS)
+
+> **TL;DR.** SciLENS gives agentic-search training a cleaner substrate: every evaluated model uses the same roughly 12M-paper local database and ResearchToolbox, then training and reward components change. With toolbox and SFT initialization fixed, removing the planning rubric reduces SSB from **0.7607 to 0.6855**. This identifies process supervision more cleanly than a cross-provider system comparison, but does not make local retrieval itself the cause.
+
+| 30-second verdict | |
+|---|---|
+| **Why this paper matters** | It fixes corpus and tool surface before asking what policy learning changes, removing a common deep-research attribution confound. |
+| **Strongest evidence** | Full RL scores **0.7607 SSB**; without the planning rubric **0.6855**, and without grounding rubrics **0.7020**, under the same toolbox and SFT initialization. |
+| **Biggest caveat** | The local 12M-paper substrate has substantial ingestion/indexing cost, while complete construction, training, token, tool, latency, and dollar accounting is absent. |
+
+## Research question
+
+If corpus and research-tool interface are held fixed, which part of policy training improves scientific evidence navigation and synthesis rather than merely benefiting from a different search product?
+
+## Research delta
+
+The useful delta is experimental placement, not “local search beats web search.” SciLENS fixes a reproducible scholarly substrate and one tool surface, then exposes Base + Tools, SFT, full RL, and reward-component ablations.
+
+## Mechanism
+
+The ResearchToolbox exposes dense/keyword retrieval, paper lookup, citation traversal, graph operations, structural visualization, and summarization. Training trajectories are synthesized from citation subgraphs; SFT teaches the tool loop and RL adds reverse-decomposition rubrics for early planning and evidence grounding.
+
+**Control flow.** `plan → local retrieval → inspect citation state → traverse or visualize → materialize evidence → continue/stop → synthesize`
+
+## Evidence & attribution
+
+| Claim | Evidence | Closest control | Assessment |
+|---|---|---|---|
+| planning reward is load-bearing | SSB **0.7607 → 0.6855** without planning rubrics | same toolbox + SFT initialization | good reward-component evidence |
+| grounding reward also matters | SSB **0.7607 → 0.7020** without grounding rubrics | same toolbox + SFT initialization | process reward affects structural synthesis |
+| tool access alone is insufficient | the same Base + Tools family is much weaker before SciLENS training | same base model + local toolbox | isolates the training package, not every training stage |
+
+## Where it fits
+
+`fixed local corpus/interface → search/traverse tools → trajectory policy → process reward → grounded synthesis`.
+
+`early_signal`: **localized evidence-navigation training** is a useful placement coordinate; one local scientific-agent package does not change the durable Field Map.
+
+## Open question
+
+Match local and web-backed systems on evidence coverage, freshness, returned-text volume, calls, tokens, latency, and cost, then vary planning/grounding supervision on the same policy. That would separate the value of localization from the value of training.
+
+## Related reading
+
+[Training Protocols](2605.27881.md) · [CAFE](2608.24794.md) · [EviGraph](2608.24667.md) · [Research Map](../categories/README.en.md)
+''',
+          '2609.03338.zh.md': '''# SciLENS: RL-Driven Autonomous Agents for Scientific Localized Evidence Navigation and Synthesis
+
+*发表于 2026-09-03 · 学习与优化 · 重要性 4/5 · 已阅读全文 · 置信度：中*
+
+[论文](https://arxiv.org/abs/2609.03338) · [代码](https://github.com/LQgdwind/SciLENS)
+
+> **TL;DR。** SciLENS 的关键不是“本地检索优于 Web”，而是先固定约 1200 万论文的本地语料与同一套 ResearchToolbox，再改变训练方式。工具接口与 SFT 初始化保持一致时，去掉 planning rubric 会让 SSB 从 **0.7607 降到 0.6855**。因此目前最稳的结论是：固定信息环境后，过程监督确实改变了证据导航策略。
+
+| 30 秒判断 | |
+|---|---|
+| **为什么重要** | 它先固定语料与工具接口，再判断策略学习带来了什么，降低不同搜索服务造成的归因混淆。 |
+| **最强证据** | 完整 RL 的 SSB 为 **0.7607**；去掉 planning rubric 为 **0.6855**，去掉 grounding rubric 为 **0.7020**。 |
+| **最大限制** | 约 1200 万论文的本地语料需要高成本摄取与索引，而论文没有统一核算构建、训练、token、工具调用、延迟和美元成本。 |
+
+## Problem
+
+当所有 Agent 使用相同的学术语料与相同检索、遍历、可视化工具时，策略训练的哪一部分真正改善规划和证据 grounding？
+
+## Mechanism
+
+ResearchToolbox 提供 dense/keyword retrieval、论文查询、引用遍历、图操作、结构可视化与摘要。训练轨迹来自 citation subgraph；SFT 学习工具循环，RL 再加入针对早期规划和证据 grounding 的 reverse-decomposition rubrics。
+
+`规划 → 本地检索 → 检查引用状态 → 遍历或可视化 → 形成证据 → 继续/停止 → 综合回答`
+
+## Closest comparison
+
+最近的控制不是另一个 deep-research 产品，而是同一模型家族、同一 ResearchToolbox 下的 Base + Tools、SFT 与 reward ablation。这样可以先把检索后端和工具接口固定下来。
+
+## Decisive evidence
+
+| 主张 | 证据 | 最近控制 | 判断 |
+|---|---|---|---|
+| planning reward 是关键组件 | 去掉 planning rubric：SSB **0.7607 → 0.6855** | 相同工具箱与 SFT 初始化 | 较干净的 reward-component evidence |
+| grounding reward 也有贡献 | 去掉 grounding rubric：SSB **0.7607 → 0.7020** | 相同配置 | 过程奖励不只是最终答案奖励的装饰 |
+| 仅有工具接口仍不够 | Base + Tools 在训练前明显更弱 | 同模型与同工具箱 | 能隔离训练 package，但不能拆开全部训练阶段 |
+
+## What remains unproven
+
+本地语料构建与 Qwen3-Embedding 索引成本没有进入统一生命周期核算，SFT 数据合成与 RL 也仍是组合方案。当前证据不能把整体提升归因给“本地检索”本身。
+
+## Field-map consequence
+
+这是 `early_signal`：**localized evidence-navigation training** 值得作为独立的 adaptivity placement 坐标；单篇工作不足以修改稳定 Field Map。
+
+## Related reading
+
+[Training Protocols](2605.27881.md) · [CAFE](2608.24794.md) · [EviGraph](2608.24667.md) · [Research Map](../categories/README.md)
+''',
+          '2609.02188.md': '''# Group-Aware Adaptive Retrieval for Evidence Navigation
+
+*Published 2026-09-02 · Retrieval & Tool Use · Importance 4/5 · Full text reviewed · Confidence: medium*
+
+[Paper](https://arxiv.org/abs/2609.02188) · [Code](https://github.com/KJ12124/GAREN)
+
+> **TL;DR.** GAREN makes **expansion granularity** an explicit adaptive-retrieval choice: choose a semantic graph region first, then spend document-reranking budget inside it. In the reasoning-and-ranking BRIGHT setting it reports **31.2 average nDCG@10 versus 28.9** for the strongest RGS baseline. The remaining attribution problem is that group construction, LLM summaries, navigator scoring, and evidence propagation add resources beyond the shared document window.
+
+| 30-second verdict | |
+|---|---|
+| **Why this paper matters** | It separates “which region should I enter?” from “which visible document is most relevant?”, a useful control point when evidence is several graph hops away. |
+| **Strongest evidence** | BRIGHT reasoning-and-ranking average nDCG@10 is **31.2 for GAREN vs 28.9 for RGS** under the reported common retrieval/reranking setup. |
+| **Biggest caveat** | Offline group summaries and online navigator work are not fully priced inside the matched document-reranking budget. |
+
+## Research question
+
+When current documents provide weak local relevance signals, should adaptive retrieval choose individual expansion documents or first choose a semantic region that previews a larger reachable part of the corpus?
+
+## Research delta
+
+Document-level graph retrieval expands from visible neighbors. GAREN adds a coarser decision unit: graph communities receive summaries, a navigator scores candidate groups, and the controller follows an explore→exploit schedule before document reranking.
+
+## Mechanism
+
+The corpus graph is partitioned into Leiden communities and summarized offline. At query time BM25 seeds a bounded document window; a Qwen3-Next reranker scores documents while a smaller Qwen3-Reranker-4B navigator scores reachable groups. Selected groups contribute new documents, then evidence can propagate within a group.
+
+**Control flow.** `BM25 seed → rerank window → score semantic groups → explore/exploit groups → add documents → repeat → group-aware refinement`
+
+## Evidence & attribution
+
+| Claim | Evidence | Closest control | Assessment |
+|---|---|---|---|
+| group-aware expansion improves reasoning-intensive retrieval | BRIGHT average nDCG@10 **31.2 vs 28.9** | RGS in the same reasoning-and-ranking table | useful system-level retrieval evidence |
+| the method operates at nontrivial corpus scale | released BRIGHT artifacts cover **1,333,166 documents / 1,384 queries** | official release | shows the mechanism is not a toy graph |
+| expansion policy is not sufficient everywhere | algorithmic categories show weaker adaptive-expansion benefit | same overall pipeline | representation quality remains an upstream bottleneck |
+
+## Where it fits
+
+`initial candidate set → local evidence → expansion-direction policy → new semantic region → fine document reranking`.
+
+`early_signal`: **group-level expansion routing** is a useful adaptivity-placement variable; one study is not a durable trend.
+
+## Open question
+
+Hold the graph, group partition, reranker, observed-document budget, and total compute fixed; compare local document expansion, connectivity-only group expansion, raw group context, and LLM-generated summaries while reporting offline construction plus online navigator tokens and latency.
+
+## Related reading
+
+[SIRA](2605.06647.md) · [Crase](2608.24809.md) · [ITER](2608.27912.md) · [Research Map](../categories/README.en.md)
+''',
+          '2609.02188.zh.md': '''# Group-Aware Adaptive Retrieval for Evidence Navigation
+
+*发表于 2026-09-02 · 检索与工具使用 · 重要性 4/5 · 已阅读全文 · 置信度：中*
+
+[论文](https://arxiv.org/abs/2609.02188) · [代码](https://github.com/KJ12124/GAREN)
+
+> **TL;DR。** GAREN 把**扩展粒度**变成显式的自适应检索决策：先判断哪个语义区域值得进入，再把文档级重排预算花到该区域。BRIGHT 的 reasoning-and-ranking 设置中，平均 nDCG@10 为 **31.2，对比 RGS 的 28.9**。但 group 构建、LLM summary、navigator 与 evidence propagation 的额外成本没有全部纳入同一预算。
+
+| 30 秒判断 | |
+|---|---|
+| **为什么重要** | 它把“往哪个区域走”与“当前哪篇文档最相关”分开，适合处理真正证据离初始候选集较远的情况。 |
+| **最强证据** | BRIGHT reasoning-and-ranking 平均 nDCG@10：**GAREN 31.2，RGS 28.9**。 |
+| **最大限制** | 离线 group summary 与在线 navigator 计算没有完全计入共享的文档重排预算。 |
+
+## Problem
+
+当当前文档的局部相关性不足以告诉 Agent“哪个方向有证据”时，自适应检索应该逐篇扩展，还是先选择能概括更大可达区域的语义 group？
+
+## Mechanism
+
+GAREN 先把 corpus graph 划分为 Leiden 社区并离线生成 group summary。查询时，BM25 提供种子，Qwen3-Next reranker 评估当前文档，Qwen3-Reranker-4B navigator 给可达 group 打分；早期探索多个方向，后期集中到高分方向，再在 group 内做 evidence propagation。
+
+`BM25 种子 → 当前窗口重排 → group 方向打分 → 探索/利用 → 加入新文档 → 循环 → group-aware 重评分`
+
+## Closest comparison
+
+最近对照是 RGS、SlideGAR 一类文档级 adaptive graph retrieval。GAREN 新增的是更粗粒度的决策单元：用 group summary 预览“继续往这个方向能看到什么”，再决定是否进入。
+
+## Decisive evidence
+
+| 主张 | 证据 | 最近控制 | 判断 |
+|---|---|---|---|
+| group-aware expansion 改善 reasoning-intensive retrieval | BRIGHT 平均 nDCG@10 **31.2 vs 28.9** | 同表中的 RGS | 有价值，但仍是系统层 retrieval evidence |
+| 机制在较大 corpus 上运行 | 官方 BRIGHT artifacts 覆盖 **1,333,166 documents / 1,384 queries** | 官方 release | 不是小型 toy graph |
+| 扩展策略存在失效区 | algorithmic categories 的 adaptive expansion 增益较弱 | 同一整体 pipeline | 上游 representation 仍可能是主要瓶颈 |
+
+## What remains unproven
+
+共享文档窗口并不等于共享总成本。离线 LLM summary、group construction 和在线 navigator 都是额外资源，因此当前证据不能把整体增益全部归因给“group-level policy”。
+
+## Field-map consequence
+
+这是 `early_signal`：**group-level expansion routing** 值得作为 adaptivity placement 的独立变量；单篇论文不形成趋势。
+
+## Related reading
+
+[SIRA](2605.06647.md) · [Crase](2608.24809.md) · [ITER](2608.27912.md) · [Research Map](../categories/README.md)
+''',
+          '2609.01780.md': '''# KGVoyager: Knowledge Graph Agnostic Question Answering via Agentic Navigation
+
+*Published 2026-09-01 · Retrieval & Tool Use · Importance 4/5 · Full text reviewed · Confidence: medium*
+
+[Paper](https://arxiv.org/abs/2609.01780) · [Artifact](https://anonymous.4open.science/r/nl2sparql2-C171)
+
+> **TL;DR.** KGVoyager asks a substrate question before a planning question: what can an agent discover from a live KG endpoint when a complete entity index or ontology is unavailable? Its class index builds on **28/29 QLever endpoints**, where the GRASP-style entity index builds on **0/29**. Even granting GRASP that entity index for QA, KGVoyager reports **63.0 vs 55.2 average F1**. The end-to-end gain still bundles several interface changes.
+
+| 30-second verdict | |
+|---|---|
+| **Why this paper matters** | It treats corpus observability as an agent-interface contract: discover identifiers and relation usage on demand, then validate SPARQL through execution feedback. |
+| **Strongest evidence** | Class-index feasibility is **28/29 vs 0/29** on QLever endpoints; best-case QA comparison is **63.0 vs 55.2 F1** on average. |
+| **Biggest caveat** | Index assumptions, hybrid retrieval, adaptive filtering, tool decomposition, and exploration all change together; DBLP runtime is worse for KGVoyager. |
+
+## Research question
+
+Can an agent answer questions over an unfamiliar domain KG when it receives only a SPARQL endpoint, without a downloadable graph, complete entity index, formal ontology, or curated text-to-SPARQL examples?
+
+## Research delta
+
+GRASP is the closest endpoint-only predecessor but still assumes a complete entity index and ontology-derived semantics. KGVoyager reduces prebuilt state to a lightweight class index and moves property/instance grounding into query-time search and exploration tools.
+
+## Mechanism
+
+Hybrid lexical/dense search maps question terms to classes, properties, and instances. Exploration tools expose entity neighborhoods and property usage. The agent composes SPARQL, executes it, and uses errors/results as feedback for another think-act-observe step.
+
+**Control flow.** `search identifiers → inspect relations/property usage → compose SPARQL → execute → inspect feedback → refine or answer`
+
+## Evidence & attribution
+
+| Claim | Evidence | Closest control | Assessment |
+|---|---|---|---|
+| lightweight observability is more deployable | class index **28/29**, entity index **0/29** on QLever endpoints | same endpoints/engine | strong evidence for the index/interface boundary |
+| packaged system improves QA | average **63.0 vs 55.2 F1** | GRASP granted its best-case entity index | system-level evidence, not one tool |
+| efficiency is not uniformly better | DBLP runtime **63.0s vs 43.8s** | same benchmark comparison | important negative boundary |
+
+## Where it fits
+
+`endpoint observability → identifier grounding → local schema/usage exploration → executable query → feedback-driven repair`.
+
+`early_signal`: **endpoint-only graph navigation** is a useful interface-resolution coordinate; this package does not establish a universal KG navigation policy.
+
+## Open question
+
+Fix endpoint, class index, model, token/tool budget, and final execution contract; independently vary hybrid retrieval, relation inspection, property-usage inspection, and adaptive filtering, then test on larger KGs with non-RDFS conventions.
+
+## Related reading
+
+[CTIFoundry](2608.18613.md) · [VAKRA](2608.12282.md) · [ReFind](2608.12888.md) · [Research Map](../categories/README.en.md)
+''',
+          '2609.01780.zh.md': '''# KGVoyager: Knowledge Graph Agnostic Question Answering via Agentic Navigation
+
+*发表于 2026-09-01 · 检索与工具使用 · 重要性 4/5 · 已阅读全文 · 置信度：中*
+
+[论文](https://arxiv.org/abs/2609.01780) · [Artifact](https://anonymous.4open.science/r/nl2sparql2-C171)
+
+> **TL;DR。** KGVoyager 先问一个比 planner 更基础的问题：只有实时 KG endpoint 时，Agent 能观察和发现哪些图状态？它的轻量 class index 在 **28/29 个 QLever endpoint** 上可构建，而 GRASP 所需的 complete entity index 是 **0/29**。即便 QA 时给 GRASP 最有利的 entity index，KGVoyager 仍报告 **63.0 vs 55.2 的平均 F1**；不过端到端提升仍混合了多个接口变化。
+
+| 30 秒判断 | |
+|---|---|
+| **为什么重要** | 它把 corpus observability 变成 Agent 接口：按需发现 identifier 与 relation usage，再用真实 SPARQL 执行结果修正查询。 |
+| **最强证据** | QLever 上 class index 可行性 **28/29 vs 0/29**；最有利的 QA 对照平均 **63.0 vs 55.2 F1**。 |
+| **最大限制** | index 假设、hybrid retrieval、adaptive filtering、工具拆分和 exploration 同时变化；DBLP 上 KGVoyager 反而更慢。 |
+
+## Problem
+
+如果 Agent 只有 SPARQL endpoint，没有可下载全图、complete entity index、ontology 文档或 text-to-SPARQL 示例，它能否在陌生 domain KG 上完成问答？
+
+## Mechanism
+
+混合 lexical/dense search 把问题词映射到 class、property 与 instance；exploration tools 查看 entity neighborhood 与 property usage；之后生成 SPARQL，真实执行，再根据错误或结果继续修正。
+
+`搜索标识符 → 检查 relation/property usage → 生成 SPARQL → 执行 → 读取反馈 → 修正或回答`
+
+## Closest comparison
+
+GRASP 是最近的 endpoint-only 对照，但仍依赖 complete entity index 与 ontology-derived semantics。KGVoyager 把预构建状态缩到轻量 class index，把 property/instance grounding 移到查询时交互。
+
+## Decisive evidence
+
+| 主张 | 证据 | 最近控制 | 判断 |
+|---|---|---|---|
+| 更轻的 observability 假设更可部署 | class index **28/29**，entity index **0/29** | 同一批 QLever endpoints | 强证据支持 index/interface boundary |
+| 整套系统改善 QA | 平均 **63.0 vs 55.2 F1** | GRASP 已获得最有利的 entity index | 只能视为 system-level evidence |
+| 效率并非处处更好 | DBLP runtime **63.0s vs 43.8s** | 同 benchmark 对照 | 明确的负向边界 |
+
+## What remains unproven
+
+headline 同时改变多个环节，当前证据不能把增益单独归因给某一个 navigation tool。RDFS/RDF typing 也仍是适用前提。
+
+## Field-map consequence
+
+这是 `early_signal`：**endpoint-only graph navigation** 是值得追踪的 interface-resolution 坐标，但不能由一套 KGQA package 推出通用最优策略。
+
+## Related reading
+
+[CTIFoundry](2608.18613.md) · [VAKRA](2608.12282.md) · [ReFind](2608.12888.md) · [Research Map](../categories/README.md)
+'''
+          }
+          for fn, text in notes.items():
+              (ROOT/'papers'/fn).write_text(text, encoding='utf-8')
+
+          for aid, name in [('2609.03338','SciLENS'),('2609.02188','GAREN'),('2609.01780','KGVoyager')]:
+              (ROOT/'assets'/'visuals'/'prompts'/f'{aid}.md').write_text(
+                  f'# Visual brief — {name}\n\nGround only in the full primary paper. Show the paper-specific information loop and closest controlled comparison. Emphasize what state is observable at each decision and which resource or interface variable remains unmatched. Do not invent scores, costs, or implementation details.\n', encoding='utf-8')
+
+          def add_after(path: Path, marker: str, insertion: str):
+              t=path.read_text(encoding='utf-8')
+              if insertion.strip() in t: return
+              if marker not in t: raise SystemExit(f'marker missing: {path}: {marker}')
+              path.write_text(t.replace(marker, marker+insertion, 1), encoding='utf-8')
+
+          add_after(ROOT/'categories'/'retrieval-tool-use.md','## Current papers\n', '''\n### [GAREN](../papers/2609.02188.md) — ★★★★☆\n\n**Design point:** choose adaptive graph-expansion directions at group level before fine document reranking. **Boundary:** offline group summaries and navigator compute are additional resources beyond the bounded document window.\n\n### [KGVoyager](../papers/2609.01780.md) — ★★★★☆\n\n**Design point:** expose class/property/instance search, relation inspection, and SPARQL execution as an endpoint-only graph-navigation interface. **Boundary:** the headline gain bundles index assumptions, retrieval, filtering, tool decomposition, and exploration.\n\n''')
+          add_after(ROOT/'categories'/'learning-optimization.md','## Current papers\n', '''\n### [SciLENS](../papers/2609.03338.md) — ★★★★☆\n\n**Design point:** fix a local scholarly corpus and one research-tool interface, then train evidence-navigation policy with SFT and rubric RL. **Boundary:** full substrate construction, training, and online lifecycle cost remain unmatched.\n\n''')
+
+          for fn, zh in [('README.en.md',False),('README.md',True)]:
+              p=ROOT/'library'/fn; t=p.read_text(encoding='utf-8')
+              if not zh:
+                  t=t.replace('[SIRA](../papers/2605.06647.md) → [ITER](../papers/2608.27912.md)', '[SIRA](../papers/2605.06647.md) → [GAREN](../papers/2609.02188.md) → [ITER](../papers/2608.27912.md)',1)
+                  t=t.replace('[Pi-Serini](../papers/2605.10848.md) → [Is Grep All You Need?](../papers/2605.15184.md) → [Training Protocols](../papers/2605.27881.md) → [Skill Following]', '[Pi-Serini](../papers/2605.10848.md) → [KGVoyager](../papers/2609.01780.md) → [Is Grep All You Need?](../papers/2605.15184.md) → [Training Protocols](../papers/2605.27881.md) → [SciLENS](../papers/2609.03338.md) → [Skill Following]',1)
+              else:
+                  t=t.replace('[SIRA](../papers/2605.06647.md) → [ITER](../papers/2608.27912.zh.md)', '[SIRA](../papers/2605.06647.md) → [GAREN](../papers/2609.02188.zh.md) → [ITER](../papers/2608.27912.zh.md)',1)
+                  t=t.replace('[Pi-Serini](../papers/2605.10848.md) → [Is Grep All You Need?](../papers/2605.15184.md) → [Training Protocols](../papers/2605.27881.md) → [Skill Following]', '[Pi-Serini](../papers/2605.10848.md) → [KGVoyager](../papers/2609.01780.zh.md) → [Is Grep All You Need?](../papers/2605.15184.md) → [Training Protocols](../papers/2605.27881.md) → [SciLENS](../papers/2609.03338.zh.md) → [Skill Following]',1)
+              p.write_text(t,encoding='utf-8')
+
+          entries_en = f'''<a id="entry-2609.03338"></a>\n<details><summary>2026-09-07 · SciLENS · Adaptivity placement → localized evidence-navigation training <!-- timefirst:area=localized-evidence-navigation-training --> — Fixes corpus and research-tool surface before training planning and evidence-grounding behavior. <!-- timefirst:delta=localized-evidence-navigation-training --></summary>\n\n**Question.** With corpus and tool surface fixed, what does process-level policy training add to scientific evidence navigation? <!-- timefirst:question=localized-evidence-navigation-training -->\n\n**Evidence.** With the same ResearchToolbox and SFT initialization, full RL scores **0.7607 SSB**; removing the planning rubric gives **0.6855**, and removing grounding rubrics gives **0.7020**. <!-- timefirst:evidence=localized-evidence-navigation-training~planning-rubric-ssb -->\n\n**Caveat.** The local 12M-paper substrate adds substantial ingestion/indexing work, while full construction, training, token, tool, latency, and dollar accounting is absent. <!-- timefirst:caveat=localized-evidence-navigation-training~local-substrate-lifecycle-cost -->\n\n**Map.** `early_signal`: fixed-substrate process supervision is worth isolating; one local scientific-agent package does not change the durable Field Map.\n\n**Links.** [SciLENS: RL-Driven Autonomous Agents for Scientific Localized Evidence Navigation and Synthesis](https://arxiv.org/abs/2609.03338) · [Code](https://github.com/LQgdwind/SciLENS) · [English deep note](papers/2609.03338.md) · [Chinese deep note](papers/2609.03338.zh.md)\n\n</details>\n\n<a id="entry-2609.02188"></a>\n<details><summary>2026-09-07 · GAREN · Adaptivity placement → group-level expansion routing <!-- timefirst:area=group-level-expansion-routing --> — Chooses coarse semantic graph directions before paying for fine document reranking. <!-- timefirst:delta=group-level-expansion-routing --></summary>\n\n**Question.** When local document relevance is weak, should adaptive retrieval choose a semantic region before individual expansion documents? <!-- timefirst:question=group-level-expansion-routing -->\n\n**Evidence.** In the BRIGHT reasoning-and-ranking setting, GAREN reports **31.2 average nDCG@10 versus 28.9 for RGS** under the common retrieval/reranking setup. <!-- timefirst:evidence=group-level-expansion-routing~bright-average-ndcg -->\n\n**Caveat.** Offline group summaries and online navigator work are additional resources beyond the bounded document-reranking window, so group policy is not isolated. <!-- timefirst:caveat=group-level-expansion-routing~group-summary-navigator-cost -->\n\n**Map.** `early_signal`: coarse expansion direction is a useful placement variable; one retrieval study is not a durable trend.\n\n**Links.** [Group-Aware Adaptive Retrieval for Evidence Navigation](https://arxiv.org/abs/2609.02188) · [Code](https://github.com/KJ12124/GAREN) · [English deep note](papers/2609.02188.md) · [Chinese deep note](papers/2609.02188.zh.md)\n\n</details>\n\n<a id="entry-2609.01780"></a>\n<details><summary>2026-09-07 · KGVoyager · Interface resolution → endpoint-only graph navigation <!-- timefirst:area=endpoint-only-graph-navigation --> — Replaces a complete entity index with query-time discovery over a live SPARQL endpoint. <!-- timefirst:delta=endpoint-only-graph-navigation --></summary>\n\n**Question.** What graph state must be prebuilt, and what can an agent discover on demand from an unfamiliar endpoint? <!-- timefirst:question=endpoint-only-graph-navigation -->\n\n**Evidence.** On 29 QLever endpoints, the lightweight class index builds on **28/29** while the GRASP-style entity index builds on **0/29**; even granting that entity index for QA, KGVoyager averages **63.0 vs 55.2 F1**. <!-- timefirst:evidence=endpoint-only-graph-navigation~class-index-endpoint-coverage -->\n\n**Caveat.** Index assumptions, hybrid retrieval, filtering, tool decomposition, and exploration change together; on DBLP runtime is **63.0s vs 43.8s** for GRASP. <!-- timefirst:caveat=endpoint-only-graph-navigation~dblp-runtime-efficiency-boundary -->\n\n**Map.** `early_signal`: endpoint-only observability is a useful interface coordinate; this package does not prove one universal KG navigation policy.\n\n**Links.** [KGVoyager: Knowledge Graph Agnostic Question Answering via Agentic Navigation](https://arxiv.org/abs/2609.01780) · [Artifact](https://anonymous.4open.science/r/nl2sparql2-C171) · [English deep note](papers/2609.01780.md) · [Chinese deep note](papers/2609.01780.zh.md)\n\n</details>\n\n'''
+          entries_zh = f'''<a id="entry-2609.03338"></a>\n<details><summary>2026-09-07 · SciLENS · Adaptivity placement → 本地证据导航训练 <!-- timefirst:area=localized-evidence-navigation-training --> — 固定语料与 research-tool interface 后，再训练规划与证据 grounding。 <!-- timefirst:delta=localized-evidence-navigation-training --></summary>\n\n**问题。** 在语料和工具接口固定时，process-level policy training 对科学证据导航究竟增加了什么？ <!-- timefirst:question=localized-evidence-navigation-training -->\n\n**证据。** 相同 ResearchToolbox 与 SFT 初始化下，完整 RL 的 SSB 为 **0.7607**；去掉 planning rubric 为 **0.6855**，去掉 grounding rubric 为 **0.7020**。 <!-- timefirst:evidence=localized-evidence-navigation-training~planning-rubric-ssb -->\n\n**限制。** 约 1200 万论文的本地语料增加了大量摄取与索引工作，但没有完整核算构建、训练、token、工具调用、延迟与美元成本。 <!-- timefirst:caveat=localized-evidence-navigation-training~local-substrate-lifecycle-cost -->\n\n**地图。** `early_signal`：固定信息环境后研究 process supervision 很有价值；单篇本地科学 Agent 工作不改稳定 Field Map。\n\n**链接。** [SciLENS: RL-Driven Autonomous Agents for Scientific Localized Evidence Navigation and Synthesis](https://arxiv.org/abs/2609.03338) · [代码](https://github.com/LQgdwind/SciLENS) · [英文深读](papers/2609.03338.md) · [中文深读](papers/2609.03338.zh.md)\n\n</details>\n\n<a id="entry-2609.02188"></a>\n<details><summary>2026-09-07 · GAREN · Adaptivity placement → group-level expansion routing <!-- timefirst:area=group-level-expansion-routing --> — 先选择粗粒度语义图方向，再支付细粒度文档重排成本。 <!-- timefirst:delta=group-level-expansion-routing --></summary>\n\n**问题。** 当局部文档相关性很弱时，自适应检索是否应该先选语义区域，再选具体扩展文档？ <!-- timefirst:question=group-level-expansion-routing -->\n\n**证据。** BRIGHT reasoning-and-ranking 设置中，GAREN 的平均 nDCG@10 为 **31.2，RGS 为 28.9**，二者处于同一 retrieval/reranking setup。 <!-- timefirst:evidence=group-level-expansion-routing~bright-average-ndcg -->\n\n**限制。** 离线 group summary 与在线 navigator 都是 bounded document-reranking window 之外的额外资源，因此不能把增益单独归因给 group policy。 <!-- timefirst:caveat=group-level-expansion-routing~group-summary-navigator-cost -->\n\n**地图。** `early_signal`：粗粒度 expansion direction 是值得隔离的 placement variable；单篇检索研究不是 durable trend。\n\n**链接。** [Group-Aware Adaptive Retrieval for Evidence Navigation](https://arxiv.org/abs/2609.02188) · [代码](https://github.com/KJ12124/GAREN) · [英文深读](papers/2609.02188.md) · [中文深读](papers/2609.02188.zh.md)\n\n</details>\n\n<a id="entry-2609.01780"></a>\n<details><summary>2026-09-07 · KGVoyager · Interface resolution → endpoint-only graph navigation <!-- timefirst:area=endpoint-only-graph-navigation --> — 用查询时发现替代 complete entity index，让 Agent 直接从 SPARQL endpoint 建立图语义。 <!-- timefirst:delta=endpoint-only-graph-navigation --></summary>\n\n**问题。** 哪些图状态必须预构建，哪些可以由 Agent 在陌生 endpoint 上按需发现？ <!-- timefirst:question=endpoint-only-graph-navigation -->\n\n**证据。** 29 个 QLever endpoint 上，轻量 class index 可构建 **28/29**，GRASP-style entity index 为 **0/29**；即便 QA 时给 GRASP 该 index，KGVoyager 平均仍为 **63.0 vs 55.2 F1**。 <!-- timefirst:evidence=endpoint-only-graph-navigation~class-index-endpoint-coverage -->\n\n**限制。** index 假设、hybrid retrieval、filtering、工具拆分与 exploration 同时变化；DBLP runtime 为 **63.0s vs 43.8s**，KGVoyager 反而更慢。 <!-- timefirst:caveat=endpoint-only-graph-navigation~dblp-runtime-efficiency-boundary -->\n\n**地图。** `early_signal`：endpoint-only observability 是值得追踪的 interface coordinate，但一套 KGQA package 不能证明通用最优 navigation policy。\n\n**链接。** [KGVoyager: Knowledge Graph Agnostic Question Answering via Agentic Navigation](https://arxiv.org/abs/2609.01780) · [Artifact](https://anonymous.4open.science/r/nl2sparql2-C171) · [英文深读](papers/2609.01780.md) · [中文深读](papers/2609.01780.zh.md)\n\n</details>\n\n'''
+
+          new_en = f'''\n- **`new_signal` · Localized evidence-navigation training · fixed corpus and tool surface expose what process supervision changes.** <!-- timefirst:direction key="localized-evidence-navigation-training" state="new_signal" supports="2609.03338" confidence="medium" implication="fix-substrate-before-crediting-policy-training" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  Supports: [SciLENS](#entry-2609.03338); confidence: **medium**; timing basis: `radar_published_at`; Exact synthesis time: `{TS}` (UTC); Research-design implication (fix substrate before crediting policy training): hold corpus, tool schemas, evidence coverage, and online budget fixed before varying SFT/RL or process rewards, while charging offline indexing and training; prior map evidence: `none`.\n\n- **`new_signal` · Group-level expansion routing · coarse semantic regions can become adaptive retrieval actions.** <!-- timefirst:direction key="group-level-expansion-routing" state="new_signal" supports="2609.02188" confidence="medium" implication="match-group-preview-and-document-expansion-cost" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  Supports: [GAREN](#entry-2609.02188); confidence: **medium**; timing basis: `radar_published_at`; Exact synthesis time: `{TS}` (UTC); Research-design implication (match group preview and document expansion cost): hold graph, reranker, observed-document budget, and total compute fixed while varying document-local versus group-preview expansion; prior map evidence: `none`.\n\n- **`new_signal` · Endpoint-only graph navigation · corpus observability can be exposed as live discovery operations.** <!-- timefirst:direction key="endpoint-only-graph-navigation" state="new_signal" supports="2609.01780" confidence="medium" implication="separate-index-assumptions-from-navigation-policy" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  Supports: [KGVoyager](#entry-2609.01780); confidence: **medium**; timing basis: `radar_published_at`; Exact synthesis time: `{TS}` (UTC); Research-design implication (separate index assumptions from navigation policy): fix endpoint, model, output contract, and budget while varying what schema/index state is prebuilt versus discovered through search/exploration tools; prior map evidence: `none`.\n\n'''
+          new_zh = f'''\n- **`new_signal` · Localized evidence-navigation training · 固定语料与工具接口后，才能看清 process supervision 改变了什么。** <!-- timefirst:direction key="localized-evidence-navigation-training" state="new_signal" supports="2609.03338" confidence="medium" implication="fix-substrate-before-crediting-policy-training" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  支撑：[SciLENS](#entry-2609.03338)；置信度：**medium**；时间依据：`radar_published_at`；精确合成时间：`{TS}`（UTC）；研究设计含义（fix substrate before crediting policy training）：固定语料、工具 schema、证据覆盖与在线预算，再改变 SFT/RL 或 process reward，并把离线索引与训练计入成本；先验地图证据：`none`。\n\n- **`new_signal` · Group-level expansion routing · 粗粒度语义区域可以成为 adaptive retrieval action。** <!-- timefirst:direction key="group-level-expansion-routing" state="new_signal" supports="2609.02188" confidence="medium" implication="match-group-preview-and-document-expansion-cost" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  支撑：[GAREN](#entry-2609.02188)；置信度：**medium**；时间依据：`radar_published_at`；精确合成时间：`{TS}`（UTC）；研究设计含义（match group preview and document expansion cost）：固定 graph、reranker、已观察文档预算与总计算量，再比较 document-local 与 group-preview expansion；先验地图证据：`none`。\n\n- **`new_signal` · Endpoint-only graph navigation · corpus observability 可以由在线发现操作暴露给 Agent。** <!-- timefirst:direction key="endpoint-only-graph-navigation" state="new_signal" supports="2609.01780" confidence="medium" implication="separate-index-assumptions-from-navigation-policy" timing="radar_published_at" synthesized="{TS}" prior="none" -->\n  支撑：[KGVoyager](#entry-2609.01780)；置信度：**medium**；时间依据：`radar_published_at`；精确合成时间：`{TS}`（UTC）；研究设计含义（separate index assumptions from navigation policy）：固定 endpoint、model、输出约束与预算，分别改变哪些 schema/index 状态预构建、哪些通过 search/exploration tools 查询时发现；先验地图证据：`none`。\n\n'''
+
+          def update_readme(path: Path, zh: bool):
+              t=path.read_text(encoding='utf-8')
+              if zh:
+                  t=t.replace('最后更新：**2026-09-03**','最后更新：**2026-09-07**',1)
+                  t=t.replace(f'最后合成：**{OLD_TS}（UTC）**',f'最后合成：**{TS}（UTC）**',1)
+                  notice='> **迁移说明：** 这六条 legacy 记录没有保存历史 Radar 接纳时间，因此按论文公开日期排序，不把它们冒充为“最近被 Radar 接纳”。v2 切换后新增记录按 `radar_published_at` 排序，同时保留原始 `published_at`。\n\n'
+                  if notice not in t: raise SystemExit('zh migration notice missing')
+                  t=t.replace(notice,notice+entries_zh,1)
+                  t=t.replace('### 最近 7 天 · 2026-08-28—2026-09-03','### 最近 7 天 · 2026-09-01—2026-09-07',1)
+                  t=t.replace('### 最近 30 天 · 2026-08-05—2026-09-03','### 最近 30 天 · 2026-08-09—2026-09-07',1)
+                  h7='### 最近 7 天 · 2026-09-01—2026-09-07\n'; h30='### 最近 30 天 · 2026-08-09—2026-09-07\n'; new=new_zh
+              else:
+                  t=t.replace('Last updated: **2026-09-03**','Last updated: **2026-09-07**',1)
+                  t=t.replace(f'Last synthesized: **{OLD_TS} (UTC)**',f'Last synthesized: **{TS} (UTC)**',1)
+                  notice='> **Migration notice:** Historic Radar acceptance timestamps were not stored for these six legacy records. They are ordered by original paper date and are not presented as newly accepted by the Radar. Post-v2 entries use `radar_published_at` while preserving `published_at`.\n\n'
+                  if notice not in t: raise SystemExit('en migration notice missing')
+                  t=t.replace(notice,notice+entries_en,1)
+                  t=t.replace('### Last 7 days · 2026-08-28—2026-09-03','### Last 7 days · 2026-09-01—2026-09-07',1)
+                  t=t.replace('### Last 30 days · 2026-08-05—2026-09-03','### Last 30 days · 2026-08-09—2026-09-07',1)
+                  h7='### Last 7 days · 2026-09-01—2026-09-07\n'; h30='### Last 30 days · 2026-08-09—2026-09-07\n'; new=new_en
+              t=t.replace(OLD_TS,TS)
+              # AWM was accepted 2026-08-28, so it leaves the exact seven-day acceptance window.
+              s=t.index('<a id="last-7-days"></a>'); e=t.index('<a id="last-30-days"></a>',s)
+              block=t[s:e]
+              block=re.sub(r'- \*\*`new_signal` · Answerable working memory[^\n]*\n  [^\n]*\n\n','',block)
+              t=t[:s]+block+t[e:]
+              for heading in (h7,h30):
+                  if heading not in t: raise SystemExit(f'period heading missing: {heading}')
+                  t=t.replace(heading,heading+new,1)
+              path.write_text(t,encoding='utf-8')
+
+          update_readme(ROOT/'README.en.md',False)
+          update_readme(ROOT/'README.md',True)
+
+          vr=ROOT/'scripts'/'validate_reading.py'; t=vr.read_text(encoding='utf-8')
+          t=t.replace(f'SYNTHESIS_TIMESTAMP = "{OLD_TS}"',f'SYNTHESIS_TIMESTAMP = "{TS}"')
+          t=t.replace('"last-7-days": (date(2026, 8, 28), date(2026, 9, 3))','"last-7-days": (date(2026, 9, 1), date(2026, 9, 7))')
+          t=t.replace('"last-30-days": (date(2026, 8, 5), date(2026, 9, 3))','"last-30-days": (date(2026, 8, 9), date(2026, 9, 7))')
+          vr.write_text(t,encoding='utf-8')
+
+          tv=ROOT/'tests'/'test_validate_reading.py'; t=tv.read_text(encoding='utf-8')
+          t=t.replace(OLD_TS,TS).replace('2026-09-03T01:27:39Z',next_ts)
+          t=t.replace('2026-08-05—2026-09-03','2026-08-09—2026-09-07')
+          t=t.replace('Last updated: **2026-09-03**','Last updated: **2026-09-07**')
+          tv.write_text(t,encoding='utf-8')
+
+          digest=f'''# Agentic RAG Weekly — 2026-W36\n\n> **Coverage:** 2026-08-31 to 2026-09-06 · **Status:** final · **Radar acceptance boundary:** 2026-09-06T16:00:00Z · **Accepted native records:** 4\n\n## Week thesis\n\n**W36 puts trajectory state in three different places—inside retriever ranking, inside the agent-visible evidence state, and inside the context-management policy—while Skill Following shows why retrieval invocation and realized same-task utility must still be evaluated separately.**\n\nThis closed digest uses only records accepted by the Radar inside the complete local ISO week. Source publication dates are chronology; `radar_published_at` determines weekly membership. The three papers first accepted on 2026-09-07 are therefore not backdated into W36.\n\n## 1. Adaptivity is moving into the retrieval and context interfaces\n\n[ITER](../../papers/2608.27912.md) keeps a ranked-retrieval interface but conditions ranking on the main question and prior sub-queries. With Tongyi fixed, LRAT/current-query ITER/default ITER score **72.7/76.7/80.0** on InfoSeek-Eval and **43.4/43.7/46.6** on BrowseComp-Plus. The result supports interaction-conditioned ranking, but the history encoder adds unreported token/latency cost and its training labels come from success-conditioned trajectories plus an LLM verifier.\n\n[ContextPilot](../../papers/2608.28476.md) moves adaptivity to working-context retention and offloading. Its staged Qwen3-8B evidence improves all four reported cells when fine-grained credit is added, but tool surface, SFT, partial-rollout selection, and credit assignment remain coupled. Together these are two placement signals, not evidence that one generic “adaptive search” policy dominates.\n\n## 2. Evidence acquisition and evidence persistence are different states\n\n[WeAgent-MMSearch](../../papers/2608.28062.md) provides a direct harness intervention: under the same WeAgent-MMSearch-RL policy and tool interface, removing image re-feed drops the eight-task average from **55.97 to 46.89**, with especially large losses on MMBrowseComp and VisTarget. The clean claim is about cross-turn visibility of retrieved visual evidence, not about the broader data/RL/runtime package.\n\nThat matters because retrieval success is not complete once a tool has returned the right object. Evidence can be acquired yet disappear from later reasoning state, just as earlier W35 work showed pages can be reached while answer-supporting state is still lost.\n\n## 3. Retrieval invocation is not realized retrieval utility\n\n[Skill Following](../../papers/2609.00549.md) exposes a selection problem in retrieval evaluation. For Gemini-2.5-Flash-lite, conventional retrieved-versus-skipped lift is positive on three MBPP+ partitions while same-task RAE is negative (**+6.2/-15.6**, **+16.2/-15.9**, **+4.4/-22.2**). The paired result is more diagnostic than aggregate task-subset comparisons, but RAE still conditions on the skill-enabled policy's post-treatment retrieval subset and the disabled run removes the tool entirely.\n\nThe research implication is to split three objects: **call coverage → evidence exposure/use → same-task outcome**. A retrieval-equipped trajectory cannot earn policy credit merely because the cases on which it chose to search look better on aggregate.\n\n## Direction ledger\n\n| Direction key | State | W36 support | Confidence | Prior |\n|---|---|---|---|---|\n| `interaction-conditioned-retrieval` | `new_signal` | ITER | medium | none |\n| `multimodal-evidence-persistence` | `new_signal` | WeAgent-MMSearch | medium | none |\n| `proactive-context-management` | `new_signal` | ContextPilot | medium | none |\n| `retrieval-invoked-actual-use` | `new_signal` | Skill Following | medium | none |\n\nOne-paper directions remain signals, not trends. No W36 evidence passes the gate for another durable Field Map edit.\n\n## Evidence audit\n\n**Strongest controls:** ITER's same retriever-family/query-state comparison; WeAgent-MMSearch's image re-feed ablation under the same policy/tool interface; Skill Following's same-task paired outcomes.\n\n**Largest unresolved confounders:** history-encoder cost, broader post-training/runtime changes, post-treatment retrieval selection, tool availability differences, and incomplete token/tool/latency/dollar accounting. ContextPilot remains a package-level intervention unless tool inventory, SFT data, rollout budget, edit policy, and credit assignment are varied separately.\n\n## Questions carried forward\n\n1. Under one evidence set and total resource budget, should trajectory state live in the retriever, the agent's context manager, or both?\n2. After a tool returns evidence, what fraction remains visible and causally changes the same task outcome rather than only correlating with the agent's decision to retrieve?\n3. What is the break-even point between retaining evidence/state and reacquiring it once offline construction, context tokens, tool calls, verifier compute, and latency are priced together?\n'''
+          (ROOT/'digests'/'weekly'/'2026-W36.md').write_text(digest,encoding='utf-8')
+          PY
+
+          python -m pip install -q -r requirements.txt
+          python scripts/build_paper_index.py
+          python -m unittest discover -s tests -v
+          python scripts/build_paper_index.py --check
+          python scripts/validate.py
+          python scripts/validate_reading.py
+          python scripts/validate_public.py
+          git diff --check
+
+          git fetch origin main
+          test "$(git rev-parse origin/main)" = "$FROZEN_HEAD"
+          git config user.name "Radar Agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update Agentic RAG radar through 2026-09-07"
+          git push origin HEAD:main
